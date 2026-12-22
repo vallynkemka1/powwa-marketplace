@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Member data: never commit (phone numbers, password hashes, photos)
+*.db
+*.db-journal
+uploads/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Local tooling
+.claude/
