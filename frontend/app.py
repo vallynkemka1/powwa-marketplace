@@ -14,8 +14,6 @@ import streamlit as st
 from marketplace_api import Api, ApiError
 
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
-# Address browsers use to load listing photos (differs from API_URL only behind a proxy).
-PUBLIC_API_URL = os.getenv("PUBLIC_API_URL", API_URL).rstrip("/")
 PAGE_SIZE = 20
 
 st.set_page_config(page_title=os.getenv("SITE_NAME", "POWWA Marketplace"), page_icon="🛒", layout="wide")
@@ -108,9 +106,17 @@ def listing_link(listing_id: int) -> str:
     return f"{site()['frontend_url']}/?listing={listing_id}"
 
 
+@st.cache_data(ttl=3600, max_entries=500, show_spinner=False)
+def image_bytes(path: str) -> bytes | None:
+    # Photos are fetched here rather than by the browser, so the API never has to be public.
+    # Photo file names are unique and never reused, so caching them is safe.
+    return Api(API_URL).image(path)
+
+
 def photo(item: dict) -> None:
-    if item["image_url"]:
-        st.image(PUBLIC_API_URL + item["image_url"], width="stretch")
+    data = image_bytes(item["image_url"]) if item["image_url"] else None
+    if data:
+        st.image(data, width="stretch")
     else:
         st.markdown("<div style='font-size:3rem;text-align:center'>📦</div>", unsafe_allow_html=True)
 

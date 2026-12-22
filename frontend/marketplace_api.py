@@ -38,6 +38,15 @@ class Api:
             raise ApiError(r.status_code, detail)
         return r.json() if r.content else None
 
+    def image(self, path: str) -> bytes | None:
+        """Download a listing photo (served by the API under /uploads)."""
+        try:
+            r = httpx.get(self.base_url + path, timeout=20)
+            r.raise_for_status()
+        except httpx.HTTPError:
+            return None
+        return r.content
+
     # accounts
     def site(self):
         return self._request("GET", "/api/site")

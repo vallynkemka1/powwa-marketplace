@@ -44,7 +44,7 @@ python -m venv .venv
 .\run.ps1
 ```
 
-Then open http://localhost:8501. **The first person to sign up becomes the admin**, so sign up yourself first.
+Then open http://localhost:8501. **Whoever signs up while there is no admin becomes the admin**, so sign up yourself first.
 
 To run the two parts separately:
 
@@ -56,8 +56,32 @@ To run the two parts separately:
 Run the tests:
 
 ```powershell
+.\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\python -m pytest
 ```
+
+## Docker
+
+The image runs both parts in one container. Streamlit is the only public port (8501), and the API stays private inside the container. Member data (the database and photos) lives in the `/data` volume, so it survives restarts and upgrades.
+
+```powershell
+docker compose up --build        # then open http://localhost:8501
+```
+
+Or use the image that GitHub Actions publishes:
+
+```powershell
+docker run -d -p 8501:8501 -v powwa-data:/data -e SECRET_KEY=<long-random-value> `
+  -e FRONTEND_URL=https://your-site.example ghcr.io/vallynkemka1/powwa-marketplace:latest
+```
+
+## GitHub Actions
+
+`.github/workflows/tests.yml` runs on every push and pull request:
+
+1. **Tests:** installs dependencies, checks the Streamlit app compiles, and runs the API tests.
+2. **Build container:** if the tests pass, builds the Docker image, starts it, and checks that the site and the API respond.
+3. **Publish:** on pushes to `main` only, publishes the image to GitHub Container Registry as `ghcr.io/vallynkemka1/powwa-marketplace:latest`, plus a tag for each commit.
 
 ## Settings (environment variables)
 
@@ -73,7 +97,7 @@ Run the tests:
 | `DATABASE_URL` | SQLite file `marketplace.db` | e.g. a `postgresql+psycopg://…` URL in production |
 | `UPLOAD_DIR` | `uploads/` | Where listing photos are stored |
 | `API_URL` (frontend) | http://localhost:8000 | Where Streamlit finds the API |
-| `PUBLIC_API_URL` (frontend) | same as `API_URL` | Address browsers use to load photos |
+| `PORT` (Docker) | 8501 | Public port the container listens on |
 
 ## Paying for Premium
 
@@ -83,4 +107,4 @@ Payments are handled by hand for now. A member pays the admin, and the admin ope
 
 - Refreshing the browser logs the member out, because Streamlit keeps logins only for the browser session.
 - The app has no password reset yet, so an admin would need to help a member who forgets their password.
-- Before going live, set `SECRET_KEY`, use HTTPS, and back up the database and `uploads/` folder.
+- Before going live, set `SECRET_KEY`, use HTTPS, and back up the `/data` volume (or the database and `uploads/` folder).

@@ -1,0 +1,16 @@
+# Run POWWA Marketplace locally in Docker:  docker compose up --build
+# then open http://localhost:8501
+services:
+  powwa:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-docker-secret-change-me}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8501}
+    volumes:
+      - powwa-data:/data
+    restart: unless-stopped
+
+volumes:
+  powwa-data:
